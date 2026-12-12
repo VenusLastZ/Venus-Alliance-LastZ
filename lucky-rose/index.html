@@ -243,7 +243,7 @@ h2 span{color:var(--blue)}
       </div>
     </section>
 
-    <p class="note">Numbers are community-reported and fetched automatically from <a id="srcLink" href="https://www.ldshop.gg/blog/last-z/lucky-rose.html" target="_blank" rel="noopener">ldshop.gg</a> after each reset. If the game shows something different on our server, trust the game and tell an R4/R5 on <a href="https://discord.gg/yyHGMZaVT" target="_blank" rel="noopener">Discord</a>.<br><span id="updated"></span></p>
+    <p class="note">Numbers are community-reported and fetched automatically from public Last Z trackers (<a id="srcLink" href="https://lastz.gg/guides/lucky-rose" target="_blank" rel="noopener">lastz.gg</a> and others) after each reset. If the game shows something different on our server, trust the game and tell an R4/R5 on <a href="https://discord.gg/yyHGMZaVT" target="_blank" rel="noopener">Discord</a>.<br><span id="updated"></span></p>
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -273,7 +273,7 @@ function render(){
     $("buff").textContent=cur.buff||BUFFS[n][0];
     $("dur").textContent="Lasts "+(cur.duration||BUFFS[n][1]);
     $("how").innerHTML=fresh?`Send exactly <b>${n} Yellow Rose${n>1?"s":""}</b> to any player, all in one gift.`:`Last week's number was <b>${n}</b>. This week's will appear here soon.`;
-    if(cur.source_url)$("srcLink").href=cur.source_url;
+    if(cur.source_url){$("srcLink").href=cur.source_url;$("srcLink").textContent=cur.source}
     const u=new Date(cur.updated_at);
     $("updated").textContent="Last updated "+u.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(cur.source==="manual"?" · set by hand":"");
   }

@@ -21,9 +21,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "lucky-rose" / "data.json"
+# Checked in order; the first one that has this week's number wins.
 SOURCES = [
+    "https://lastz.gg/guides/lucky-rose",            # reports in-game verification
+    "https://lastzplanner.com/en/lucky-rose/",
+    "https://ztools.co.uk/tools/lucky-rose/",
     "https://www.ldshop.gg/blog/last-z/lucky-rose.html",
 ]
+# words that must appear next to the number, so a stray digit is never taken
+KEYWORDS = {1: "construction", 2: "load", 3: "gathering", 4: "assist|help", 5: "research",
+            6: "assist|help", 7: "attack|atk", 8: "construction", 9: "research", 10: "attack|atk"}
 BUFFS = {
     1: ("+20% Construction Speed", "2 hours"),
     2: ("+15% Troop Load", "24 hours"),
@@ -121,6 +128,28 @@ def parse_number(text):
     return found[0], None
 
 
+def date_patterns(d):
+    mon, full = d.strftime("%b"), d.strftime("%B")
+    day = str(d.day)
+    return [d.isoformat(), rf"{day}(?:st|nd|rd|th)? (?:{full}|{mon})\.?(?: {d.year})?",
+            rf"(?:{full}|{mon})\.? {day}(?:st|nd|rd|th)?(?:,? {d.year})?"]
+
+
+def parse_dated(text, week_start):
+    """Find 'this week's date … N … <matching buff>' anywhere on the page."""
+    found = set()
+    for dp in date_patterns(week_start):
+        for m in re.finditer(rf"(?i)\b(?:{dp})\b[\s|·:\-–]*(?:lucky\s*(?:#|number)?\s*)?#?(10|[1-9])\b(.{{0,90}})", text):
+            n = int(m.group(1))
+            if re.search(KEYWORDS[n], m.group(2), re.I):
+                found.add(n)
+    if len(found) == 1:
+        return found.pop(), None
+    if found:
+        return None, f"several numbers next to this week's date: {sorted(found)}"
+    return None, f"no entry for the week of {week_start:%b %d} yet"
+
+
 def fetch(url):
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -134,30 +163,38 @@ def fetch(url):
 
 
 def try_sources(week_start):
-    problems = []
+    problems, hits = [], []
     for url in SOURCES:
         try:
             raw = fetch(url)
         except Exception as e:  # network / blocked
             problems.append(f"{url}: fetch failed ({e})")
             continue
-        title, text, alts = page_text(raw)
-        number, err = parse_number(text)
-        if err:
+        title, text, _ = page_text(raw)
+        number, err = parse_dated(title + " " + text, week_start)
+        if number is None and "ldshop" in url:
+            # ldshop writes the range in the title and the number under a label
+            n2, err2 = parse_number(text)
+            rng = parse_range(title, week_start)
+            if n2 and rng and abs((rng[0] - week_start).days) <= 1:
+                number, err = n2, None
+            elif n2 and rng:
+                err = f"still shows the week of {rng[0]:%b %d} (number {n2})"
+        if number is None:
             problems.append(f"{url}: {err}")
             continue
-        rng = parse_range(title, week_start) or parse_range(text[:3000], week_start)
-        if not rng:
-            problems.append(f"{url}: no week dates found, number shown is {number}")
-            continue
-        start, end = rng
-        if abs((start - week_start).days) > 1:
-            problems.append(f"{url}: still shows the week of {start:%b %d} (number {number}); "
-                            f"waiting for the week of {week_start:%b %d}")
-            continue
-        return {"number": number, "source": url.split("/")[2].replace("www.", ""),
-                "source_url": url}, problems
-    return None, problems
+        log(f"🔎 {url.split('/')[2]} says {number}")
+        hits.append((url, number))
+        if len(hits) >= 2:
+            break  # two sources is enough to cross-check
+    if not hits:
+        return None, problems
+    nums = {n for _, n in hits}
+    if len(nums) > 1:
+        problems.append(f"sources disagree {hits}; using {hits[0][1]} from {hits[0][0].split('/')[2]}")
+    url, number = hits[0]
+    return {"number": number, "source": url.split("/")[2].replace("www.", ""),
+            "source_url": url}, problems
 
 
 def load():
