@@ -1,0 +1,25 @@
+{
+  "current": {
+    "week_start": "2026-12-07",
+    "week_end": "2026-12-13",
+    "number": 4,
+    "buff": "Allied Assist +120s",
+    "duration": "24 hours",
+    "source": "ldshop.gg",
+    "source_url": "https://www.ldshop.gg/blog/last-z/lucky-rose.html",
+    "updated_at": "2026-12-12T16:50:00Z"
+  },
+  "history": [
+    {
+      "week_start": "2026-12-07",
+      "week_end": "2026-12-13",
+      "number": 4,
+      "buff": "Allied Assist +120s",
+      "duration": "24 hours",
+      "source": "ldshop.gg",
+      "source_url": "https://www.ldshop.gg/blog/last-z/lucky-rose.html",
+      "updated_at": "2026-12-12T16:50:00Z"
+    }
+  ],
+  "reset_utc_hour": 2
+}
